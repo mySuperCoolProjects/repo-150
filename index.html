@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>150</title>
+    <meta name="google" content="notranslate" />
+    <link rel="shortcut icon" href="assets/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="generativeCanvas"></canvas>
+    <div id="content">
+      <h1>Scroll to Explore the Generative Landscape</h1>
+      <p>As you scroll down, watch the landscape evolve and change...</p>
+      <div style="height: 2000px"></div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById('generativeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      let scrollProgress = 0;
+      let lines = [];
+
+      class Line {
+        constructor(y) {
+          this.y = y;
+          this.originalY = y;
+          this.color = `hsl(${Math.random() * 60 + 180}, 70%, 60%)`;
+          this.points = [];
+          this.numberOfPoints = Math.floor(width / 10);
+
+          for (let i = 0; i < this.numberOfPoints; i++) {
+            this.points.push({
+              x: i * (width / (this.numberOfPoints - 1)),
+              y: 0
+            });
+          }
+        }
+
+        update(scroll) {
+          this.y = this.originalY - scroll * 0.5;
+
+          if (this.y < -100) {
+            this.y = height + 100;
+            this.originalY = this.y;
+          }
+
+          for (let i = 0; i < this.numberOfPoints; i++) {
+            this.points[i].y =
+              Math.sin((i + scroll * 0.1) * 0.2) * 20 +
+              Math.sin((i + scroll * 0.05) * 0.1) * 40;
+          }
+        }
+
+        draw() {
+          ctx.beginPath();
+          ctx.moveTo(this.points[0].x, this.y + this.points[0].y);
+
+          for (let i = 1; i < this.numberOfPoints; i++) {
+            const prevPoint = this.points[i - 1];
+            const currentPoint = this.points[i];
+
+            const controlX = (prevPoint.x + currentPoint.x) / 2;
+            const controlY = this.y + (prevPoint.y + currentPoint.y) / 2;
+
+            ctx.quadraticCurveTo(
+              controlX,
+              controlY,
+              currentPoint.x,
+              this.y + currentPoint.y
+            );
+          }
+
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function initLines() {
+        lines = [];
+        for (let i = 0; i < 20; i++) {
+          lines.push(new Line(i * 50));
+        }
+      }
+
+      function animate() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fillRect(0, 0, width, height);
+
+        for (let line of lines) {
+          line.update(scrollProgress);
+          line.draw();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function handleScroll() {
+        scrollProgress = window.pageYOffset;
+      }
+
+      function handleResize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        initLines();
+      }
+
+      window.addEventListener('scroll', handleScroll);
+      window.addEventListener('resize', handleResize);
+
+      initLines();
+      animate();
+    </script>
+  </body>
+</html>
